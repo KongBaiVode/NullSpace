@@ -1,11 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { withBase } from 'vitepress'
 import type { ArchiveCategory } from '../../../posts.data'
 
-defineProps<{
+const props = defineProps<{
   category: ArchiveCategory
   depth: number
 }>()
+
+const isEmpty = computed(() => props.category.articleCount === 0)
+const populatedChildren = computed(() =>
+  props.category.children.filter((child) => child.articleCount > 0)
+)
+const plannedChildren = computed(() =>
+  props.category.children.map((child) => child.text)
+)
 </script>
 
 <template>
@@ -13,7 +22,9 @@ defineProps<{
     <summary class="category-summary">
       <span class="category-arrow" aria-hidden="true">›</span>
       <span class="category-title">{{ category.text }}</span>
-      <span class="category-count">{{ category.articleCount }} 篇</span>
+      <span class="category-count" :class="{ 'is-building': isEmpty }">
+        {{ isEmpty ? '建设中' : `${category.articleCount} 篇` }}
+      </span>
     </summary>
 
     <div class="category-body">
@@ -27,21 +38,29 @@ defineProps<{
         </li>
       </ul>
 
-      <div v-if="category.children.length" class="subcategories">
+      <div v-if="!isEmpty && populatedChildren.length" class="subcategories">
         <CategoryGroup
-          v-for="child in category.children"
+          v-for="child in populatedChildren"
           :key="child.path"
           :category="child"
           :depth="depth + 1"
         />
       </div>
 
-      <p
-        v-if="!category.articles.length && !category.children.length"
-        class="empty-state"
-      >
-        内容整理中
-      </p>
+      <div v-if="isEmpty && depth === 0" class="coming-soon">
+        <p class="empty-state">内容正在整理，敬请期待。</p>
+        <div v-if="plannedChildren.length" class="planned-tags">
+          <span
+            v-for="child in plannedChildren"
+            :key="child"
+            class="planned-tag"
+          >
+            {{ child }}
+          </span>
+        </div>
+      </div>
+
+      <p v-else-if="isEmpty" class="empty-state">内容整理中</p>
     </div>
   </details>
 </template>
@@ -120,6 +139,11 @@ defineProps<{
   font-weight: 500;
 }
 
+.category-count.is-building {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
 .category-body {
   padding: 0 14px 14px 38px;
 }
@@ -181,6 +205,27 @@ defineProps<{
 .empty-state {
   margin: 0;
   color: var(--vp-c-text-3);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.coming-soon {
+  display: grid;
+  gap: 10px;
+}
+
+.planned-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.planned-tag {
+  padding: 3px 10px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-2);
   font-size: 13px;
   line-height: 1.6;
 }

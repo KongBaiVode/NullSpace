@@ -5,7 +5,8 @@ import { generateSidebar } from './utils'
 
 export const nav = [
   { text: '首页', link: '/' },
-  { text: '文章', link: '/posts/' }
+  { text: '文章', link: '/posts/' },
+  { text: '关于', link: '/about' }
 ] satisfies DefaultTheme.NavItem[]
 
 export const sidebar = generateSidebar()
